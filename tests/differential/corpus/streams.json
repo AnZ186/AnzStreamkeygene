@@ -1,0 +1,214 @@
+[
+  {
+    "name": "search-basic",
+    "op": "search",
+    "game": "Just Chatting",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {"categories": [
+        {"full_name": "Just Chatting", "game_mask_id": "509658"},
+        {"full_name": "Other", "game_mask_id": ""}
+      ]}}
+    ]
+  },
+  {
+    "name": "search-empty-categories",
+    "op": "search",
+    "game": "Nothing Here",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {"categories": []}}
+    ]
+  },
+  {
+    "name": "search-missing-categories",
+    "op": "search",
+    "game": "Missing",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {"data": []}}
+    ]
+  },
+  {
+    "name": "search-categories-not-list",
+    "op": "search",
+    "game": "Not List",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {"categories": 5}}
+    ]
+  },
+  {
+    "name": "search-http-500-json",
+    "op": "search",
+    "game": "Server Error",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "status": 500,
+       "json": {"categories": [{"full_name": "Server Error", "game_mask_id": "1"}]}}
+    ]
+  },
+  {
+    "name": "search-non-json",
+    "op": "search",
+    "game": "HTML",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "text": "<html>oops</html>"}
+    ]
+  },
+  {
+    "name": "search-empty-game",
+    "op": "search",
+    "game": "",
+    "responses": []
+  },
+  {
+    "name": "info-rich",
+    "op": "info",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {
+        "user": {"username": "streamer", "id": 42},
+        "application_status": {"status": "approved"},
+        "can_be_live": true,
+        "extra": [1, 2.5, null]
+      }}
+    ]
+  },
+  {
+    "name": "info-empty",
+    "op": "info",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {}}
+    ]
+  },
+  {
+    "name": "info-can-be-live-false",
+    "op": "info",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {
+        "user": {"username": "no-live"},
+        "application_status": {"status": "pending"},
+        "can_be_live": false
+      }}
+    ]
+  },
+  {
+    "name": "start-ok",
+    "op": "start",
+    "title": "My Stream",
+    "category": "509658",
+    "audience": "1",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/start", "json": {
+        "id": "stream-1", "rtmp": "rtmp://example/live", "key": "sk-123"
+      }}
+    ]
+  },
+  {
+    "name": "start-ok-numeric-id",
+    "op": "start",
+    "title": "Numeric",
+    "category": "1",
+    "audience": "0",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/start", "json": {
+        "id": 98765, "rtmp": "rtmp://example/live", "key": "sk-987"
+      }}
+    ]
+  },
+  {
+    "name": "start-missing-key",
+    "op": "start",
+    "title": "Missing Key",
+    "category": "2",
+    "audience": "1",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/start", "json": {
+        "id": "stream-2", "rtmp": "rtmp://example/live"
+      }}
+    ]
+  },
+  {
+    "name": "start-empty",
+    "op": "start",
+    "title": "Empty",
+    "category": "",
+    "audience": "0",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/start", "json": {}}
+    ]
+  },
+  {
+    "name": "start-null-rtmp",
+    "op": "start",
+    "title": "Null Rtmp",
+    "category": "3",
+    "audience": "0",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/start", "json": {
+        "id": "stream-3", "rtmp": null, "key": "sk-3"
+      }}
+    ]
+  },
+  {
+    "name": "start-end",
+    "op": "start-end",
+    "title": "Full Cycle",
+    "category": "4",
+    "audience": "0",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/start", "json": {
+        "id": "stream-4", "rtmp": "rtmp://example/live", "key": "sk-4"
+      }},
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/stream-4/end", "json": {"success": true}}
+    ]
+  },
+  {
+    "name": "end-true",
+    "op": "end",
+    "id": "stream-5",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/stream-5/end", "json": {"success": true}}
+    ]
+  },
+  {
+    "name": "end-false",
+    "op": "end",
+    "id": "stream-6",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/stream-6/end", "json": {"success": false}}
+    ]
+  },
+  {
+    "name": "end-string-success",
+    "op": "end",
+    "id": "stream-7",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/stream-7/end", "json": {"success": "yes"}}
+    ]
+  },
+  {
+    "name": "end-missing-success",
+    "op": "end",
+    "id": "stream-8",
+    "responses": [
+      {"method": "POST", "path": "/api/v5/slobs/tiktok/stream/stream-8/end", "json": {}}
+    ]
+  },
+  {
+    "name": "end-without-start",
+    "op": "end-without-start",
+    "responses": []
+  },
+  {
+    "name": "search-encoded-game",
+    "op": "search",
+    "game": "café ☕ & 50% off",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {"categories": []}}
+    ]
+  },
+  {
+    "name": "search-long-game",
+    "op": "search",
+    "game": "123456789012345678901234567890",
+    "responses": [
+      {"method": "GET", "path": "/api/v5/slobs/tiktok/info", "json": {"categories": []}}
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+[package]
+name = "tiktok-cli"
+description = "Headless differential/automation surface for the StreamLabs TikTok Stream Key Generator port"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+tiktok-core = { path = "../tiktok-core" }

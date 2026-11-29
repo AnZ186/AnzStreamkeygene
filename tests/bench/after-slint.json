@@ -1,0 +1,57 @@
+﻿{
+    "exe":  "Z:\\StreamLabsTikTokStreamKeyGeneratorRelease-win-2.0.9\\rust-tiktok\\target\\release\\tiktok-gui.exe",
+    "exe_bytes":  15596544,
+    "runs":  [
+                 {
+                     "run":  1,
+                     "start_ms":  71,
+                     "idle_cpu_ms":  328,
+                     "idle_private":  11362304,
+                     "idle_working":  26607616,
+                     "handles":  238,
+                     "threads":  10
+                 },
+                 {
+                     "run":  2,
+                     "start_ms":  41,
+                     "idle_cpu_ms":  297,
+                     "idle_private":  11354112,
+                     "idle_working":  26509312,
+                     "handles":  238,
+                     "threads":  10
+                 },
+                 {
+                     "run":  3,
+                     "start_ms":  38,
+                     "idle_cpu_ms":  344,
+                     "idle_private":  11345920,
+                     "idle_working":  26583040,
+                     "handles":  238,
+                     "threads":  10
+                 },
+                 {
+                     "run":  4,
+                     "start_ms":  40,
+                     "idle_cpu_ms":  188,
+                     "idle_private":  11366400,
+                     "idle_working":  26595328,
+                     "handles":  238,
+                     "threads":  10
+                 },
+                 {
+                     "run":  5,
+                     "start_ms":  35,
+                     "idle_cpu_ms":  156,
+                     "idle_private":  11341824,
+                     "idle_working":  26451968,
+                     "handles":  238,
+                     "threads":  10
+                 }
+             ],
+    "median_start_ms":  40,
+    "median_idle_cpu_ms":  297,
+    "median_idle_private":  11354112,
+    "median_idle_working":  26583040,
+    "median_handles":  238,
+    "median_threads":  10
+}

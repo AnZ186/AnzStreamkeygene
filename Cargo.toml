@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/tiktok-core",
+    "crates/tiktok-cli",
+    "crates/tiktok-gui",
+]
+
+[workspace.package]
+version = "2.0.9"
+edition = "2021"
+rust-version = "1.82"
+license = "GPL-3.0-only"
+repository = "https://github.com/Loukious/StreamLabsTikTokStreamKeyGenerator"
+
+[workspace.dependencies]
+base64 = "0.22"
+encoding_rs = "0.8"
+pep440_rs = "0.7"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = [
+    "blocking",
+    "rustls-tls",
+    "gzip",
+    "deflate",
+] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tiny_http = "0.12"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+webbrowser = "1"
+slint = { version = "1.18", default-features = false, features = [
+    "std",
+    "backend-winit",
+    "renderer-software",
+    "accessibility",
+    "compat-1-2",
+] }
+slint-build = "1.18"
+arboard = "3.7"
+getrandom = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,1091 @@
+//! Broadcast-console UI for the StreamLabs TikTok Stream Key Generator.
+//!
+//! Design system: "Studio Console" — near-black base, graphite cards, warm-white
+//! ink, one signal-red accent, cyan live state. Segoe UI for UI text, Consolas
+//! for credentials. Restraint: no decorative gradients on content, one shadow
+//! (modal), one radius family.
+
+import { ScrollView } from "std-widgets.slint";
+
+export struct DialogButton {
+    label: string,
+    primary: bool,
+}
+
+export global Theme {
+    out property <color> bg: #0a0e13;
+    out property <color> surface: #111821;
+    out property <color> surface-alt: #0d141c;
+    out property <color> surface-raised: #18212c;
+    out property <color> surface-hover: #1f2a37;
+    out property <color> line: #26313e;
+    out property <color> line-strong: #344357;
+    out property <color> ink: #eef4fb;
+    out property <color> ink-2: #b7c4d4;
+    out property <color> ink-3: #8493a6;
+    out property <color> accent: #ff3b5c;
+    out property <color> accent-hover: #ff5570;
+    out property <color> accent-pressed: #e52a4a;
+    out property <color> accent-soft: #3a1620;
+    out property <color> accent-ink: #12060a;
+    out property <color> success: #3ddc97;
+    out property <color> success-soft: #0e2b21;
+    out property <color> live: #34e7e4;
+    out property <color> live-soft: #0b2c2e;
+    out property <color> danger: #ff7b7b;
+    out property <color> danger-soft: #331a1e;
+    out property <length> radius-s: 8px;
+    out property <length> radius-m: 10px;
+    out property <length> radius-l: 14px;
+    out property <length> gap-xs: 4px;
+    out property <length> gap-s: 8px;
+    out property <length> gap-m: 12px;
+    out property <length> gap-l: 16px;
+    out property <length> gap-xl: 24px;
+}
+
+component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+component CardTitle inherits Rectangle {
+    in property <string> title;
+    in property <string> hint: "";
+    height: 26px;
+    background: transparent;
+
+    HorizontalLayout {
+        Text {
+            text: root.title;
+            color: Theme.ink;
+            font-size: 16px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.hint != "" : Text {
+            text: root.hint;
+            color: Theme.ink-3;
+            font-size: 10px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: Theme.radius-l;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+component FieldLabel inherits Text {
+    color: Theme.ink-2;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-alignment: center;
+}
+
+component TextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <bool> read-only: false;
+    in property <bool> active: true;
+    in property <bool> masked: false;
+    in property <bool> mono: false;
+    in property <length> control-height: 36px;
+    callback edited(string);
+    callback accepted(string);
+
+    height: root.control-height;
+    min-width: 80px;
+    horizontal-stretch: 1;
+    border-radius: 9px;
+    background: !root.active
+        ? Theme.surface-alt
+        : input.has-focus
+            ? Theme.surface-raised
+            : Theme.surface-alt;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: !root.active
+        ? Theme.line
+        : input.has-focus
+            ? Theme.accent
+            : Theme.line;
+    clip: true;
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        input := TextInput {
+            horizontal-stretch: 1;
+            height: 100%;
+            vertical-alignment: center;
+            single-line: true;
+            text <=> root.text;
+            read-only: root.read-only;
+            enabled: root.active;
+            input-type: root.masked ? InputType.password : InputType.text;
+            color: !root.active
+                ? Theme.ink-3
+                : root.read-only
+                    ? Theme.ink-2
+                    : Theme.ink;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.accent-ink;
+            font-size: root.mono ? 12px : 13px;
+            font-family: root.mono ? "Consolas" : "Segoe UI";
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(self.text); }
+        }
+    }
+
+    if root.text == "" && root.placeholder != "" : Text {
+        x: 13px;
+        width: parent.width - 26px;
+        height: 100%;
+        text: root.placeholder;
+        color: Theme.ink-3;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active: true;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> ghost: false;
+    in property <length> min-button-width: 0px;
+    in property <string> tooltip: "";
+    callback clicked();
+
+    height: 36px;
+    min-width: root.min-button-width;
+    border-radius: 9px;
+    background: !root.active
+        ? Theme.surface-alt
+        : root.primary
+            ? (ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent)
+            : (ta.pressed ? Theme.surface-hover : ta.has-hover ? Theme.surface-raised : root.ghost ? transparent : Theme.surface-alt);
+    border-width: fs.has-focus ? 2px : 1px;
+    border-color: !root.active
+        ? Theme.line
+        : fs.has-focus
+            ? (root.primary ? Theme.ink : Theme.accent)
+            : root.primary
+                ? Theme.accent
+                : root.danger
+                    ? Theme.danger
+                    : root.ghost
+                        ? Theme.line
+                        : Theme.line-strong;
+    animate background { duration: 120ms; }
+
+    fs := FocusScope {
+        width: 100%;
+        height: 100%;
+        key-pressed(event) => {
+            if (!root.active) {
+                reject
+            } else if (event.text == Key.Return || event.text == Key.Space) {
+                root.clicked();
+                accept
+            } else {
+                reject
+            }
+        }
+    }
+
+    ta := TouchArea {
+        width: 100%;
+        height: 100%;
+        enabled: root.active;
+        mouse-cursor: root.active ? pointer : default;
+        clicked => {
+            fs.focus();
+            root.clicked();
+        }
+    }
+
+    if root.tooltip != "" : Tooltip {
+        text: @markdown("\{root.tooltip}");
+    }
+
+    Text {
+        text: root.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: !root.active
+            ? Theme.ink-3
+            : root.primary
+                ? Theme.accent-ink
+                : root.danger
+                    ? Theme.danger
+                    : root.ghost
+                        ? Theme.ink-2
+                        : Theme.ink;
+    }
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.active;
+}
+
+component Check inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    in property <bool> active: true;
+    callback toggled(bool);
+
+    width: 100%;
+    height: 28px;
+    background: transparent;
+
+    fs := FocusScope {
+        width: 100%;
+        height: 100%;
+        key-pressed(event) => {
+            if (!root.active) {
+                reject
+            } else if (event.text == Key.Space || event.text == Key.Return) {
+                root.checked = !root.checked;
+                root.toggled(root.checked);
+                accept
+            } else {
+                reject
+            }
+        }
+    }
+
+    ta := TouchArea {
+        width: 100%;
+        height: 100%;
+        enabled: root.active;
+        mouse-cursor: root.active ? pointer : default;
+        clicked => {
+            fs.focus();
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 9px;
+        cross-axis-alignment: center;
+
+        box := Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            background: root.checked ? Theme.accent : Theme.surface-alt;
+            border-width: fs.has-focus ? 2px : 1px;
+            border-color: !root.active
+                ? Theme.line
+                : fs.has-focus
+                    ? Theme.ink
+                    : root.checked
+                        ? Theme.accent
+                        : Theme.line-strong;
+            Text {
+                text: root.checked ? "✓" : "";
+                color: Theme.accent-ink;
+                font-size: 12px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.active ? Theme.ink-2 : Theme.ink-3;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checked: root.checked;
+    accessible-enabled: root.active;
+}
+
+component Pill inherits Rectangle {
+    in property <string> label;
+    in property <color> tone;
+    in property <color> soft;
+
+    height: 26px;
+    width: row.preferred-width;
+    border-radius: 13px;
+    background: root.soft;
+    border-width: 1px;
+    border-color: root.tone;
+
+    row := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 7px;
+        alignment: center;
+
+        Rectangle {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: root.tone;
+        }
+        Text {
+            text: root.label;
+            color: root.tone;
+            font-size: 10px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component InfoRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+
+    height: 34px;
+    background: transparent;
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        Text {
+            text: root.label;
+            width: 96px;
+            color: Theme.ink-2;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        TextField {
+            text: root.value;
+            read-only: true;
+            control-height: 32px;
+        }
+    }
+}
+
+component TokenCard inherits Card {
+    in-out property <string> token-text;
+    in property <bool> token-visible;
+    in property <string> username-text;
+    in property <string> status-text;
+    in property <string> can-go-live-text;
+    in property <bool> account-ready;
+    in property <string> load-local-text;
+    in property <string> load-online-text;
+    in property <bool> load-local-enabled;
+    in property <bool> load-online-enabled;
+    callback token-edited(string);
+    callback token-submitted(string);
+    callback toggle-token();
+    callback load-local();
+    callback load-online();
+    callback refresh();
+
+    height: body.preferred-height;
+
+    body := VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+
+        CardTitle { title: "Token Loader"; hint: "SECURE INPUT"; }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            TextField {
+                text <=> root.token-text;
+                placeholder: "Paste token here or load below...";
+                masked: !root.token-visible;
+                accepted(text) => { root.token-submitted(text); }
+                edited(text) => { root.token-edited(text); }
+            }
+            ActionButton {
+                text: root.token-visible ? "Hide" : "Show";
+                tooltip: root.token-visible ? "Hide token" : "Show token";
+                ghost: true;
+                min-button-width: 62px;
+                clicked => { root.toggle-token(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            ActionButton {
+                text: root.load-local-text;
+                tooltip: "Load token from Streamlabs desktop app data";
+                active: root.load-local-enabled;
+                horizontal-stretch: 1;
+                clicked => { root.load-local(); }
+            }
+            ActionButton {
+                text: root.load-online-text;
+                tooltip: "Get token through browser login";
+                active: root.load-online-enabled;
+                horizontal-stretch: 1;
+                clicked => { root.load-online(); }
+            }
+        }
+
+        Divider { }
+
+        HorizontalLayout {
+            Text {
+                text: "Account Information";
+                color: Theme.ink-2;
+                font-size: 12px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Pill {
+                label: root.token-text == ""
+                    ? "NO ACCOUNT"
+                    : root.account-ready
+                        ? "READY"
+                        : "NOT ELIGIBLE";
+                tone: root.token-text == ""
+                    ? Theme.ink-3
+                    : root.account-ready
+                        ? Theme.success
+                        : Theme.danger;
+                soft: root.token-text == ""
+                    ? Theme.surface-alt
+                    : root.account-ready
+                        ? Theme.success-soft
+                        : Theme.danger-soft;
+            }
+        }
+
+        InfoRow { label: "Username:"; value: root.username-text; }
+        InfoRow { label: "Status:"; value: root.status-text; }
+        InfoRow { label: "Can Go Live:"; value: root.can-go-live-text; }
+
+        ActionButton {
+            text: "Refresh Account Info";
+            tooltip: "Refresh account information";
+            horizontal-stretch: 1;
+            clicked => { root.refresh(); }
+        }
+    }
+}
+
+component DetailsCard inherits Card {
+    in-out property <string> title-text;
+    in-out property <string> game-text;
+    in-out property <bool> mature-checked;
+    in property <bool> account-enabled;
+    in property <[string]> suggestion-items;
+    in property <bool> suggestions-visible;
+    callback title-edited(string);
+    callback game-edited(string);
+    callback suggestion-selected(string);
+    callback mature-toggled(bool);
+
+    height: body.preferred-height;
+
+    body := VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+
+        CardTitle {
+            title: "Stream Details";
+            hint: root.account-enabled ? "" : "ACCOUNT REQUIRED";
+        }
+
+        FieldLabel { text: "Stream Title:"; }
+        TextField {
+            text <=> root.title-text;
+            active: root.account-enabled;
+            edited(text) => { root.title-edited(text); }
+        }
+
+        FieldLabel { text: "Game Category:"; }
+        TextField {
+            text <=> root.game-text;
+            active: root.account-enabled;
+            edited(text) => { root.game-edited(text); }
+        }
+
+        if root.suggestions-visible && root.suggestion-items.length > 0 : Rectangle {
+            height: min(150px, root.suggestion-items.length * 31px + 8px);
+            border-radius: 9px;
+            background: Theme.surface-alt;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+
+            ScrollView {
+                width: 100%;
+                height: 100%;
+
+                VerticalLayout {
+                    padding: 4px;
+
+                    for name[i] in root.suggestion-items : Rectangle {
+                        height: 30px;
+                        border-radius: 6px;
+                        background: hover.has-hover ? Theme.surface-hover : transparent;
+
+                        Text {
+                            x: 9px;
+                            width: parent.width - 18px;
+                            height: 100%;
+                            text: name;
+                            color: Theme.ink-2;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        hover := TouchArea {
+                            width: 100%;
+                            height: 100%;
+                            mouse-cursor: pointer;
+                            clicked => { root.suggestion-selected(name); }
+                        }
+                    }
+                }
+            }
+        }
+
+        Check {
+            text: "Enable mature content";
+            checked <=> root.mature-checked;
+            active: root.account-enabled;
+            toggled(value) => { root.mature-toggled(value); }
+        }
+    }
+}
+
+component ControlCard inherits Card {
+    in property <string> stream-url;
+    in property <string> stream-key;
+    in property <bool> go-live-enabled;
+    in property <bool> end-live-enabled;
+    callback go-live();
+    callback end-live();
+    callback copy-url();
+    callback copy-key();
+
+    min-height: body.preferred-height;
+
+    body := VerticalLayout {
+        y: 0;
+        height: self.preferred-height;
+        padding: 16px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            CardTitle {
+                title: "Stream Control";
+                horizontal-stretch: 1;
+            }
+            Pill {
+                label: root.end-live-enabled ? "LIVE" : "OFFLINE";
+                tone: root.end-live-enabled ? Theme.live : Theme.ink-3;
+                soft: root.end-live-enabled ? Theme.live-soft : Theme.surface-alt;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            ActionButton {
+                text: "Go Live";
+                primary: true;
+                active: root.go-live-enabled;
+                horizontal-stretch: 1;
+                clicked => { root.go-live(); }
+            }
+            ActionButton {
+                text: "End Live";
+                danger: true;
+                active: root.end-live-enabled;
+                horizontal-stretch: 1;
+                clicked => { root.end-live(); }
+            }
+        }
+
+        Divider { }
+
+        FieldLabel { text: "Stream URL:"; }
+        TextField {
+            text: root.stream-url;
+            read-only: true;
+            mono: true;
+            control-height: 34px;
+        }
+        ActionButton {
+            text: "Copy URL";
+            ghost: true;
+            horizontal-stretch: 1;
+            clicked => { root.copy-url(); }
+        }
+
+        FieldLabel { text: "Stream Key:"; }
+        TextField {
+            text: root.stream-key;
+            read-only: true;
+            mono: true;
+            control-height: 34px;
+        }
+        ActionButton {
+            text: "Copy Key";
+            ghost: true;
+            horizontal-stretch: 1;
+            clicked => { root.copy-key(); }
+        }
+
+        if !root.end-live-enabled : Text {
+            text: "Go live to receive your RTMP URL and stream key.";
+            color: Theme.ink-3;
+            font-size: 11px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "StreamLabs TikTok Stream Key Generator";
+    preferred-width: 1040px;
+    preferred-height: 860px;
+    min-width: 800px;
+    min-height: 600px;
+    background: Theme.bg;
+
+    in-out property <string> token-text;
+    in property <bool> token-visible;
+    in property <string> username-text;
+    in property <string> status-text;
+    in property <string> can-go-live-text;
+    in property <bool> account-ready;
+    in property <bool> account-enabled;
+    in-out property <string> title-text;
+    in-out property <string> game-text;
+    in-out property <bool> mature-checked;
+    in property <[string]> suggestion-items;
+    in property <bool> suggestions-visible;
+    in property <bool> go-live-enabled;
+    in property <bool> end-live-enabled;
+    in property <string> stream-url;
+    in property <string> stream-key;
+    in property <string> load-local-text;
+    in property <string> load-online-text;
+    in property <bool> load-local-enabled;
+    in property <bool> load-online-enabled;
+    in property <string> version-text;
+
+    in property <bool> dialog-open;
+    in property <string> dialog-title;
+    in property <string> dialog-text;
+    in property <[DialogButton]> dialog-buttons;
+    in property <bool> dialog-has-checkbox;
+    in-out property <bool> dialog-checkbox-checked;
+
+    callback token-edited(string);
+    callback token-submitted(string);
+    callback toggle-token();
+    callback load-local();
+    callback load-online();
+    callback refresh();
+    callback title-edited(string);
+    callback game-edited(string);
+    callback suggestion-selected(string);
+    callback mature-toggled(bool);
+    callback go-live();
+    callback end-live();
+    callback copy-url();
+    callback copy-key();
+    callback save-config();
+    callback show-help();
+    callback open-donate();
+    callback open-monitor();
+    callback dialog-action(int);
+    callback dialog-escape();
+    callback dialog-default();
+    callback dialog-checkbox-toggled(bool);
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        background: Theme.bg;
+
+        // Single memorable flourish: a faint signal glow behind the header.
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 180px;
+            background: @linear-gradient(180deg, #170b12 0%, #0a0e13 100%);
+        }
+
+        VerticalLayout {
+            spacing: 0;
+
+            // ---------------- Header ----------------
+            Rectangle {
+                height: 76px;
+                background: transparent;
+
+                HorizontalLayout {
+                    padding-left: 22px;
+                    padding-right: 22px;
+                    spacing: 14px;
+                    cross-axis-alignment: center;
+
+                    Rectangle {
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 10px;
+                        background: Theme.accent;
+                        Text {
+                            text: "SK";
+                            color: Theme.accent-ink;
+                            font-size: 15px;
+                            font-weight: 800;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 1px;
+                        Text {
+                            text: "Stream Key";
+                            color: Theme.ink;
+                            font-size: 19px;
+                            font-weight: 700;
+                            font-family: "Bahnschrift";
+                        }
+                        Text {
+                            text: "StreamLabs × TikTok broadcast console";
+                            color: Theme.ink-3;
+                            font-size: 11px;
+                        }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    Pill {
+                        label: root.end-live-enabled ? "ON AIR" : "STANDBY";
+                        tone: root.end-live-enabled ? Theme.live : Theme.ink-2;
+                        soft: root.end-live-enabled ? Theme.live-soft : Theme.surface-raised;
+                    }
+                }
+            }
+
+            // ---------------- Workspace ----------------
+            Rectangle {
+                vertical-stretch: 1;
+                background: transparent;
+
+                ScrollView {
+                    width: 100%;
+                    height: 100%;
+
+                    VerticalLayout {
+                        width: 100%;
+                        padding: 20px;
+                        spacing: 16px;
+
+                        if root.width >= 880px : HorizontalLayout {
+                            spacing: 16px;
+
+                            VerticalLayout {
+                                spacing: 16px;
+                                horizontal-stretch: 1;
+
+                                TokenCard {
+                                    token-text <=> root.token-text;
+                                    token-visible: root.token-visible;
+                                    username-text: root.username-text;
+                                    status-text: root.status-text;
+                                    can-go-live-text: root.can-go-live-text;
+                                    account-ready: root.account-ready;
+                                    load-local-text: root.load-local-text;
+                                    load-online-text: root.load-online-text;
+                                    load-local-enabled: root.load-local-enabled;
+                                    load-online-enabled: root.load-online-enabled;
+                                    token-edited(text) => { root.token-edited(text); }
+                                    token-submitted(text) => { root.token-submitted(text); }
+                                    toggle-token => { root.toggle-token(); }
+                                    load-local => { root.load-local(); }
+                                    load-online => { root.load-online(); }
+                                    refresh => { root.refresh(); }
+                                }
+
+                                DetailsCard {
+                                    title-text <=> root.title-text;
+                                    game-text <=> root.game-text;
+                                    mature-checked <=> root.mature-checked;
+                                    account-enabled: root.account-enabled;
+                                    suggestion-items: root.suggestion-items;
+                                    suggestions-visible: root.suggestions-visible;
+                                    title-edited(text) => { root.title-edited(text); }
+                                    game-edited(text) => { root.game-edited(text); }
+                                    suggestion-selected(name) => { root.suggestion-selected(name); }
+                                    mature-toggled(value) => { root.mature-toggled(value); }
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 16px;
+                                width: 340px;
+
+                                ControlCard {
+                                    stream-url: root.stream-url;
+                                    stream-key: root.stream-key;
+                                    go-live-enabled: root.go-live-enabled;
+                                    end-live-enabled: root.end-live-enabled;
+                                    go-live => { root.go-live(); }
+                                    end-live => { root.end-live(); }
+                                    copy-url => { root.copy-url(); }
+                                    copy-key => { root.copy-key(); }
+                                }
+                            }
+                        }
+
+                        if root.width < 880px : VerticalLayout {
+                            spacing: 16px;
+
+                            TokenCard {
+                                token-text <=> root.token-text;
+                                token-visible: root.token-visible;
+                                username-text: root.username-text;
+                                status-text: root.status-text;
+                                can-go-live-text: root.can-go-live-text;
+                                account-ready: root.account-ready;
+                                load-local-text: root.load-local-text;
+                                load-online-text: root.load-online-text;
+                                load-local-enabled: root.load-local-enabled;
+                                load-online-enabled: root.load-online-enabled;
+                                token-edited(text) => { root.token-edited(text); }
+                                token-submitted(text) => { root.token-submitted(text); }
+                                toggle-token => { root.toggle-token(); }
+                                load-local => { root.load-local(); }
+                                load-online => { root.load-online(); }
+                                refresh => { root.refresh(); }
+                            }
+
+                            DetailsCard {
+                                title-text <=> root.title-text;
+                                game-text <=> root.game-text;
+                                mature-checked <=> root.mature-checked;
+                                account-enabled: root.account-enabled;
+                                suggestion-items: root.suggestion-items;
+                                suggestions-visible: root.suggestions-visible;
+                                title-edited(text) => { root.title-edited(text); }
+                                game-edited(text) => { root.game-edited(text); }
+                                suggestion-selected(name) => { root.suggestion-selected(name); }
+                                mature-toggled(value) => { root.mature-toggled(value); }
+                            }
+
+                            ControlCard {
+                                stream-url: root.stream-url;
+                                stream-key: root.stream-key;
+                                go-live-enabled: root.go-live-enabled;
+                                end-live-enabled: root.end-live-enabled;
+                                go-live => { root.go-live(); }
+                                end-live => { root.end-live(); }
+                                copy-url => { root.copy-url(); }
+                                copy-key => { root.copy-key(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------------- Action bar ----------------
+            Rectangle {
+                height: 58px;
+                background: Theme.surface-alt;
+                border-width: 1px;
+                border-color: Theme.line;
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+
+                    ActionButton {
+                        text: "Save Config";
+                        clicked => { root.save-config(); }
+                    }
+                    ActionButton {
+                        text: "Help";
+                        ghost: true;
+                        clicked => { root.show-help(); }
+                    }
+                    ActionButton {
+                        text: "☕ Donate";
+                        tooltip: "Support the developer";
+                        ghost: true;
+                        clicked => { root.open-donate(); }
+                    }
+                    ActionButton {
+                        text: "Open Live Monitor";
+                        ghost: true;
+                        clicked => { root.open-monitor(); }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    Text {
+                        text: root.end-live-enabled ? "Stream credentials are live" : "Ready when you are";
+                        color: Theme.ink-3;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // ---------------- Footer ----------------
+            Rectangle {
+                height: 34px;
+                background: Theme.bg;
+
+                HorizontalLayout {
+                    padding-left: 22px;
+                    padding-right: 22px;
+                    cross-axis-alignment: center;
+
+                    Text {
+                        text: "StreamLabs TikTok Stream Key Generator";
+                        color: Theme.ink-3;
+                        font-size: 10px;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text {
+                        text: "Anz";
+                        color: Theme.ink-2;
+                        font-size: 11px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "·";
+                        color: Theme.ink-3;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "v" + root.version-text;
+                        color: Theme.ink-3;
+                        font-size: 10px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- Modal ----------------
+    if root.dialog-open : Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        background: #99000000;
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        dialog-card := Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(480px, parent.width - 48px);
+            height: dialog-layout.preferred-height;
+            background: Theme.surface-raised;
+            border-radius: Theme.radius-l;
+            border-width: 1px;
+            border-color: Theme.line-strong;
+            drop-shadow-blur: 40px;
+            drop-shadow-color: #aa000000;
+            drop-shadow-offset-y: 12px;
+
+            fs := FocusScope {
+                width: 100%;
+                height: 100%;
+                init => { self.focus(); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.dialog-escape();
+                        accept
+                    } else if (event.text == Key.Return) {
+                        root.dialog-default();
+                        accept
+                    } else {
+                        reject
+                    }
+                }
+            }
+
+            dialog-layout := VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+
+                Text {
+                    text: root.dialog-title;
+                    color: Theme.ink;
+                    font-size: 18px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.dialog-text;
+                    color: Theme.ink-2;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+
+                if root.dialog-has-checkbox : Check {
+                    text: "Never show this message again";
+                    checked <=> root.dialog-checkbox-checked;
+                    toggled(value) => { root.dialog-checkbox-toggled(value); }
+                }
+
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+
+                    for button[i] in root.dialog-buttons : ActionButton {
+                        text: button.label;
+                        primary: button.primary;
+                        min-button-width: 104px;
+                        clicked => { root.dialog-action(i); }
+                    }
+                }
+
+                if root.dialog-title == "Help" : Text {
+                    text: "Anz";
+                    color: Theme.ink-3;
+                    font-size: 10px;
+                    font-weight: 700;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+}

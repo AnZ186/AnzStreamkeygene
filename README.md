@@ -1,63 +1,139 @@
-# TikTok Live Stream Key Generator for OBS Studio Using Streamlabs API
+# StreamLabs TikTok Stream Key Generator — Rust port
 
-## Description
-This application is a simple tool that generates a TikTok Live Stream Key for OBS Studio using the Streamlabs API. Streamlabs TikTok LIVE access is required.
+A behaviour-preserving Rust port of
+[StreamLabs TikTok Stream Key Generator v2.0.9](https://github.com/Loukious/StreamlabsTikTokStreamKeyGenerator)
+(Python 3 + PySide6). The GUI is rebuilt with [Slint](https://slint.dev) 1.18;
+every network,
+filesystem, PKCE and persistence behaviour is ported one-for-one and checked
+against the Python source by a differential harness.
 
-## Stream to TikTok directly from OBS
+* Upstream reference: tag `v2.0.9` (`ef03fb2`) in
+  `../python-reference/StreamLabsTikTokStreamKeyGenerator-2.0.9/`
+* Licence: GPL-3.0 (`LICENSE`, `NOTICE.md`)
+* Parity status: **323 differential inputs, 0 differences, 1 documented
+  deviation** (see `COMPATIBILITY.md` and `tests/differential/last-report.json`)
 
-**[Loukious's TikTok extension for OBS-Multi-RTMP](https://github.com/Loukious/obs-multi-rtmp)** lets you manage TikTok streaming inside OBS. Save your Streamlabs token once, or import it from Streamlabs Desktop, then start your LIVE through OBS's normal streaming controls or the **Multiple output** dock.
+## Workspace layout
 
-- **Automatic Streamlabs setup:** the plugin obtains the streaming server and key when you start, with account eligibility feedback and searchable categories.
-- **Native LIVE Studio and Android connections:** choose desktop, Camera LIVE, or mobile gaming, with room creation, signing, and stream metadata handled inside OBS.
-- **QR login:** sign in with your phone, renew expired codes automatically, and save account-named `cookies_<username>.json` files.
-- **Portrait + landscape:** eligible LIVE Studio and Android Camera LIVE accounts can stream dual layouts with independent scenes, resolutions, encoders, and audio settings.
-- **OBS 33 support:** the Windows installer uses the new plugin layout and cleans up legacy copies while preserving other plugins and user settings.
+| Crate | Purpose |
+|---|---|
+| `crates/tiktok-core` | Every non-GUI behaviour: `config.json` bytes, `Stream` client, PKCE/OAuth callback and token exchange, local leveldb token scan, PEP 440 comparison, Python-compatible JSON/repr/URL helpers |
+| `crates/tiktok-gui` | Slint desktop app. `model.rs` holds the Qt-free state machine; `ui/app.slint` is a thin projection of it. `--dump-state` prints a JSON snapshot for the harness |
+| `crates/tiktok-cli` | Headless command surface used by the differential harness (JSON envelope on the last stdout line) |
 
-**[Download the OBS plugin](https://github.com/Loukious/obs-multi-rtmp/releases/latest)** · **[Setup and requirements](https://github.com/Loukious/obs-multi-rtmp#readme)**
+Documentation:
 
-Requires OBS **32.2.1 or newer**. On Windows, use **Installer.exe** or the standard ZIP for OBS **33+**, and **OBS32.zip** for OBS **32.2.1**. Streamlabs connections require Streamlabs TikTok LIVE access. Native LIVE Studio/Android connections require the [RapidAPI signer](https://rapidapi.com/Loukious/api/tiktok-live-studio-api-signer1); dual layout also requires account eligibility.
+* `docs/AUDIT.md` — what the Python app does, defects preserved verbatim
+* `docs/PARITY-CONTRACT.md` — the clauses the port must satisfy, and what is
+  explicitly excluded
+* `docs/MIGRATION-PLAN.md`, `docs/DEPENDENCY-MAP.md` — plan and crate mapping
+* `COMPATIBILITY.md` — migrated features, unverified flows, accepted deviations
 
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://buymeacoffee.com/loukious)
+## Building
 
+The workspace builds with the stable GNU toolchain for Windows:
 
-## Features
-- Generate TikTok Live Stream Key using Streamlabs API
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;C:\w64devkit\bin;$env:PATH"
+cargo build --release --workspace
+```
 
-## Requirements
-- Streamlabs TikTok LIVE access. You can request access [here](https://tiktok.com/falcon/live_g/live_access_pc_apply/result/index.html?id=GL6399433079641606942&lang=en-US)
-- TikTok account
-- Streamlabs installed on your computer and you are logged in with your TikTok account in Streamlabs (optional)
+Binaries: `target/release/tiktok-gui.exe` (the application) and
+`target/release/tiktok-cli.exe` (harness surface).
 
-## Download
-- Download the latest release from [here](../../releases/latest)
+```powershell
+cargo check --workspace --all-targets
+cargo test  --workspace --all-features
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo fmt --all -- --check
+```
 
-## Usage
-1. Run the application.
-2. click on the "Load from PC" button if you have Streamlabs installed on your computer and you are logged in with your TikTok account in Streamlabs, otherwise click on the "Login from Web" button.
-3. Select stream title and category.
-4. Click on "Save Config" button to save the token, title and category.
-5. Click on the "Go Live" button.
+## Running the application
 
+`tiktok-gui.exe` behaves like the Python app:
 
-## Screenshots
+* reads/writes `config.json` in the current working directory (same five keys,
+  same byte layout, no trailing newline);
+* loads a token from `%APPDATA%\slobs-client\Local Storage\leveldb\*.log` or via
+  the Streamlabs OAuth browser flow;
+* searches game categories, starts/ends a stream, copies URL/key, shows the
+  donation reminder after three seconds and checks GitHub for updates three
+  seconds after that dialog closes.
 
-![Screenshot](https://i.imgur.com/2PSgEQP.png)
+Widget *placement* is Slint-based, not Qt-based. Texts, ordering, enabled states,
+dialogs, tooltips and persistence match the Python app; pixels do not (see
+`COMPATIBILITY.md` §3). Window title is unchanged.
 
-## Output
+Interface notes:
 
-The app will output:
-- **Stream URL:** The URL needed to connect to the TikTok live stream.
-- **Stream key for OBS Studio (or any other streaming app):** Stream key that that you can use in OBS Studio to stream to TikTok.
+* dark "studio console" theme (`ui/app.slint` `Theme` global): near-black
+  `#0a0e13`, graphite cards, signal-red accent, cyan live state; Segoe UI /
+  Consolas, Bahnschrift wordmark;
+* custom components instead of stock widgets — `TextField`, `ActionButton`,
+  `Check`, `Pill`, `Card`, `InfoRow`, plus a tooltip-capable button;
+* two columns above 880 px, single column below, `ScrollView` for the rest;
+* keyboard: focus rings on every control, Enter/Space activate the focused
+  button, Escape closes the top dialog, Tab follows the visual order;
+  accessible roles/labels on inputs, buttons and the mature-content checkbox;
+* footer watermark `Anz · v2.0.9`; the Help/About dialog repeats it.
 
-## FAQ
-### I'm getting you `You can't open the application "***" because it may be damaged or incomplete` error on MacOS. What should I do?
-I don't own a Mac so I can't test the app on MacOS but you can try the following:
-1. Open Terminal.
-2. Run the following command: `xattr -dr com.apple.quarantine /path/to/the/StreamLabsTikTokStreamKeyGenerator.app` (replace `/path/to/the/StreamLabsTikTokStreamKeyGenerator.app` with the path to the app).
-3. Try to run the app again.
+### Measured performance
 
-### I'm getting an error when I try to stream. What should I do?
-1. First make sure it's not an issue related to Streamlabs. Try going live using Streamlabs and see if you get the same error.
-2. If it's not an issue related to Streamlabs, you can create an issue on GitHub with the error message and a screenshot of the error.
-### Do I need to have 1k followers to get Streamlabs TikTok LIVE access?
-No, you can request access even if you have less than 1k followers.
+`tests/bench/gui_bench.ps1` starts the release binary five times, measures
+time-to-window, idle private/working set and CPU over three seconds.
+
+| Metric (median) | egui baseline | Slint | Δ |
+|---|---|---|---|
+| Time to window | 44 ms | 40 ms | −9 % |
+| Idle private bytes | 106.2 MB | 11.4 MB | −89 % |
+| Idle working set | 75.4 MB | 26.6 MB | −65 % |
+| CPU, first 3 s | 422 ms | 297 ms | −30 % |
+| Steady-state CPU | continuous repaint | 0 ms / 5 s | — |
+| Handles / threads | 352 / 14 | 238 / 10 | −32 % / −29 % |
+| Binary size | 8.26 MB | 15.60 MB | +89 % |
+
+The binary grows because the Slint runtime (winit backend, software renderer,
+fluent style, accessibility) is statically linked; `lto`, `codegen-units = 1`
+and `strip` are already enabled. Raw runs:
+`tests/bench/baseline-egui.json`, `tests/bench/after-slint.json`.
+
+## Differential harness
+
+The harness runs both implementations against a local mock HTTP server that
+records every request (method, raw target, compared headers, body). Python
+traffic is redirected with a `requests.Session.request` prefix rewrite; Rust
+traffic uses `SL_TIKTOK_BASE_URL` / `SL_GITHUB_API_BASE`.
+
+```powershell
+Z:\tools\python313\python.exe tests\differential\run_all.py
+```
+
+Requirements: the Python reference tree at
+`../python-reference/StreamLabsTikTokStreamKeyGenerator-2.0.9/`, a Python 3.13
+with `requests`, `packaging` and `PySide6`, and both binaries built (the harness
+builds them if missing).
+
+Corpus files live in `tests/differential/corpus/`:
+
+| File | Contents |
+|---|---|
+| `versions.json` | PEP 440 edge cases and `lstrip('v')` tags |
+| `games.json` | category strings: long, emoji, `%`, `#`, `&`, tabs, newlines, non-ASCII |
+| `configs.json` | valid/partial/wrong-typed/corrupt config documents, CP1252 byte fixtures |
+| `streams.json` | scripted search/info/start/end scenarios |
+
+The report (`tests/differential/last-report.json`) states **inputs compared**
+and **differences** per unit. The harness exits non-zero if any difference is
+recorded, so it can gate CI. Multipart boundaries, header order, `Date`/`Server`
+and TCP ports are normalised per `docs/PARITY-CONTRACT.md` §2.
+
+GUI state is compared through `tests/differential/gui_probe.py`, which boots the
+PySide6 app with `QT_QPA_PLATFORM=offscreen`, records dialogs instead of showing
+them, and prints the same JSON schema as `tiktok-gui --dump-state`.
+
+## Not verified
+
+Live Streamlabs flows (Go Live, End Live, Load from Web, account refresh against
+the real API) are covered by the mock server only; no live credentials were
+used. The browser launch itself opens the real login URL but the callback and
+exchange were exercised against the mock. Details in `COMPATIBILITY.md` §2.

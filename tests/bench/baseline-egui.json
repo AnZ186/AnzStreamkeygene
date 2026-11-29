@@ -1,0 +1,57 @@
+﻿{
+    "exe":  "Z:\\StreamLabsTikTokStreamKeyGeneratorRelease-win-2.0.9\\rust-tiktok\\target\\release\\tiktok-gui.exe",
+    "exe_bytes":  8260608,
+    "runs":  [
+                 {
+                     "run":  1,
+                     "start_ms":  60,
+                     "idle_cpu_ms":  422,
+                     "idle_private":  159035392,
+                     "idle_working":  132104192,
+                     "handles":  352,
+                     "threads":  14
+                 },
+                 {
+                     "run":  2,
+                     "start_ms":  44,
+                     "idle_cpu_ms":  453,
+                     "idle_private":  106205184,
+                     "idle_working":  75390976,
+                     "handles":  352,
+                     "threads":  14
+                 },
+                 {
+                     "run":  3,
+                     "start_ms":  34,
+                     "idle_cpu_ms":  422,
+                     "idle_private":  105967616,
+                     "idle_working":  75374592,
+                     "handles":  352,
+                     "threads":  14
+                 },
+                 {
+                     "run":  4,
+                     "start_ms":  55,
+                     "idle_cpu_ms":  344,
+                     "idle_private":  105033728,
+                     "idle_working":  75563008,
+                     "handles":  352,
+                     "threads":  14
+                 },
+                 {
+                     "run":  5,
+                     "start_ms":  40,
+                     "idle_cpu_ms":  344,
+                     "idle_private":  106307584,
+                     "idle_working":  75157504,
+                     "handles":  352,
+                     "threads":  14
+                 }
+             ],
+    "median_start_ms":  44,
+    "median_idle_cpu_ms":  422,
+    "median_idle_private":  106205184,
+    "median_idle_working":  75390976,
+    "median_handles":  352,
+    "median_threads":  14
+}

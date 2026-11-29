@@ -1,0 +1,74 @@
+{
+  "python_reference": "Z:\\StreamLabsTikTokStreamKeyGeneratorRelease-win-2.0.9\\python-reference\\StreamLabsTikTokStreamKeyGenerator-2.0.9",
+  "python_version": "3.13.9",
+  "rust_binaries": {
+    "cli": "Z:\\StreamLabsTikTokStreamKeyGeneratorRelease-win-2.0.9\\rust-tiktok\\target\\debug\\tiktok-cli.exe",
+    "gui": "Z:\\StreamLabsTikTokStreamKeyGeneratorRelease-win-2.0.9\\rust-tiktok\\target\\debug\\tiktok-gui.exe"
+  },
+  "mock_base": "http://127.0.0.1:52704",
+  "inputs_compared": 323,
+  "differences_total": 0,
+  "units": {
+    "U1 config.json": {
+      "inputs_compared": 29,
+      "differences": []
+    },
+    "U1 config.json (non-string values)": {
+      "inputs_compared": 1,
+      "differences": []
+    },
+    "U2 Stream": {
+      "inputs_compared": 104,
+      "differences": []
+    },
+    "U2 requote": {
+      "inputs_compared": 30,
+      "differences": []
+    },
+    "U3 PKCE": {
+      "inputs_compared": 7,
+      "differences": []
+    },
+    "U3 auth URL": {
+      "inputs_compared": 3,
+      "differences": []
+    },
+    "U3 callback": {
+      "inputs_compared": 20,
+      "differences": []
+    },
+    "U3 token exchange": {
+      "inputs_compared": 10,
+      "differences": []
+    },
+    "U3 token exchange request": {
+      "inputs_compared": 10,
+      "differences": []
+    },
+    "U4 local token": {
+      "inputs_compared": 8,
+      "differences": []
+    },
+    "U5 GUI": {
+      "inputs_compared": 39,
+      "differences": []
+    },
+    "U6 version comparison": {
+      "inputs_compared": 35,
+      "differences": []
+    },
+    "U6 Python repr": {
+      "inputs_compared": 27,
+      "differences": []
+    }
+  },
+  "known_differences": [
+    {
+      "unit": "U1 config.json (non-string values)",
+      "case": "title=42",
+      "explanation": "Python crashes with TypeError in QLineEdit.setText; Rust treats the malformed field as an empty string (documented deviation, no crash)."
+    }
+  ],
+  "unit_failures": [],
+  "duration_seconds": 19.85
+}

@@ -1,0 +1,25 @@
+[package]
+name = "tiktok-core"
+description = "Behaviour-preserving core of the StreamLabs TikTok Stream Key Generator v2.0.9 port"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+base64.workspace = true
+encoding_rs.workspace = true
+getrandom.workspace = true
+pep440_rs.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tiny_http.workspace = true
+url.workspace = true
+uuid.workspace = true
+webbrowser.workspace = true
+
+[dev-dependencies]
+# no extra dev dependencies: fixtures live in tests/differential/

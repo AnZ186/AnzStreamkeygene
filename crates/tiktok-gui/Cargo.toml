@@ -1,0 +1,18 @@
+[package]
+name = "tiktok-gui"
+description = "Desktop GUI for the StreamLabs TikTok Stream Key Generator (egui port)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+slint.workspace = true
+arboard.workspace = true
+serde_json.workspace = true
+tiktok-core = { path = "../tiktok-core" }
+webbrowser.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
